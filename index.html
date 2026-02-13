@@ -72,16 +72,13 @@ color:#00ff88;
 <div class="card hidden" id="adminBox">
 <h1>📊 Painel Administrativo</h1>
 <div class="onlineGlobal" id="onlineGlobal">Usuários no site: 0</div>
-
 <h3>Salas Criadas</h3>
 <ul id="listaSalas"></ul>
-
-<button class="btn btn-danger" onclick="apagarTodasSalas()">🗑️ Apagar Todas Salas</button>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, getDocs, doc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, getDocs, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={
 apiKey:"AIzaSyBFX1DJmROOkPXYgras6Z1kFOWj2y33agY",
@@ -96,10 +93,7 @@ const senhaAdmin="1234";
 
 window.loginAdmin=()=>{
 let senha=document.getElementById("adminSenha").value.trim();
-if(senha!==senhaAdmin){
-alert("Senha incorreta");
-return;
-}
+if(senha!==senhaAdmin){alert("Senha incorreta");return;}
 loginBox.classList.add("hidden");
 adminBox.classList.remove("hidden");
 carregarSalas();
@@ -108,16 +102,9 @@ monitorarOnlineGlobal();
 
 async function carregarSalas(){
 const lista=document.getElementById("listaSalas");
-lista.innerHTML="Carregando...";
-
-const querySnapshot=await getDocs(collection(db,"salas"));
-
 lista.innerHTML="";
 
-if(querySnapshot.empty){
-lista.innerHTML="<li>Nenhuma sala criada</li>";
-return;
-}
+const querySnapshot=await getDocs(collection(db,"salas"));
 
 querySnapshot.forEach((docSnap)=>{
 let dados=docSnap.data();
@@ -130,39 +117,15 @@ Online: ${dados.online ? dados.online.length : 0}
 `;
 
 let btnEntrar=document.createElement("button");
-btnEntrar.textContent="Entrar";
+btnEntrar.textContent="Entrar como ADMIN";
 btnEntrar.className="btn";
 btnEntrar.onclick=()=>{
-window.location.href="index.html?sala="+docSnap.id;
-};
-
-let btnApagar=document.createElement("button");
-btnApagar.textContent="Apagar";
-btnApagar.className="btn btn-danger";
-btnApagar.onclick=async()=>{
-if(confirm("Apagar sala "+docSnap.id+" ?")){
-await deleteDoc(doc(db,"salas",docSnap.id));
-li.remove();
-}
+window.location.href="index.html?sala="+docSnap.id+"&admin=true";
 };
 
 li.appendChild(btnEntrar);
-li.appendChild(btnApagar);
-
 lista.appendChild(li);
 });
-}
-
-async function apagarTodasSalas(){
-if(!confirm("⚠️ Tem certeza que deseja apagar TODAS as salas?")) return;
-
-const querySnapshot=await getDocs(collection(db,"salas"));
-querySnapshot.forEach(async (docSnap)=>{
-await deleteDoc(doc(db,"salas",docSnap.id));
-});
-
-document.getElementById("listaSalas").innerHTML="";
-alert("Todas as salas foram apagadas!");
 }
 
 function monitorarOnlineGlobal(){

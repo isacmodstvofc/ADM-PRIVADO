@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel Admin</title>
+<style>
+body{
+  margin:0;
+  font-family:Arial, Helvetica, sans-serif;
+  background:#0f0f0f;
+  color:white;
+  display:flex;
+  justify-content:center;
+}
+.card{
+  width:95%;
+  max-width:700px;
+  margin:40px auto;
+  background:#181818;
+  padding:25px;
+  border-radius:16px;
+  box-shadow:0 0 25px rgba(0,0,0,0.6);
+}
+h1{text-align:center;margin-bottom:20px;}
+.btn{
+  padding:10px 15px;
+  background:#e50914;
+  color:white;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+  margin:5px;
+}
+.btn-danger{background:#a00;}
+</style>
+</head>
+<body>
+<div class="card" id="loginBox">
+  <h1>🔐 Painel Admin</h1>
+  <input type="password" id="adminSenha" placeholder="Digite a senha">
+  <button class="btn" onclick="loginAdmin()">Entrar</button>
+</div>
+
+<div class="card hidden" id="adminBox">
+  <h1>📊 Painel Administrativo</h1>
+  <div id="onlineGlobal">Usuários no site: 5</div>
+  <h3>Salas Criadas</h3>
+  <ul id="listaSalas"></ul>
+  <button class="btn btn-danger" onclick="apagarTodasSalas()">🗑️ Apagar Todas Salas</button>
+</div>
+
+<script>
+function loginAdmin(){
+  let senha=document.getElementById("adminSenha").value.trim();
+  if(senha!=="1234"){alert("Senha incorreta");return;}
+  loginBox.classList.add("hidden");
+  adminBox.classList.remove("hidden");
+  carregarPainel();
+}
+
+function carregarPainel(){
+  // Exemplo de salas simuladas
+  let salas=[
+    {id:"SalaA", dono:"João", online:3},
+    {id:"SalaB", dono:"Maria", online:2},
+    {id:"SalaC", dono:"Pedro", online:1}
+  ];
+  let lista=document.getElementById("listaSalas");
+  lista.innerHTML="";
+  salas.forEach(s=>{
+    let li=document.createElement("li");
+    li.textContent=`Sala: ${s.id} | Dono: ${s.dono} | Online: ${s.online}`;
+    
+    // Botão entrar leva para index.html com parâmetro da sala
+    let btn=document.createElement("button");
+    btn.textContent="Entrar";
+    btn.className="btn";
+    btn.onclick=()=>entrarSala(s.id);
+    li.appendChild(btn);
+
+    let btnDel=document.createElement("button");
+    btnDel.textContent="Apagar";
+    btnDel.className="btn btn-danger";
+    btnDel.onclick=()=>{li.remove();alert("Sala "+s.id+" apagada!");};
+    li.appendChild(btnDel);
+
+    lista.appendChild(li);
+  });
+}
+
+function entrarSala(salaId){
+  // Redireciona para a página principal da sala
+  window.location.href="index.html?sala="+salaId+"&admin=true";
+}
+
+function apagarTodasSalas(){
+  if(confirm("⚠️ Tem certeza que deseja apagar TODAS as salas?")){
+    document.getElementById("listaSalas").innerHTML="";
+    alert("Todas as salas foram apagadas!");
+  }
+}
+</script>
+</body>
+</html>

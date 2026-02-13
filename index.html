@@ -4,102 +4,177 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Painel Admin</title>
+
 <style>
+*{box-sizing:border-box;}
 body{
-  margin:0;
-  font-family:Arial, Helvetica, sans-serif;
-  background:#0f0f0f;
-  color:white;
-  display:flex;
-  justify-content:center;
+margin:0;
+font-family:Arial, Helvetica, sans-serif;
+background:#0f0f0f;
+color:white;
+display:flex;
+justify-content:center;
 }
+.hidden{display:none;}
 .card{
-  width:95%;
-  max-width:700px;
-  margin:40px auto;
-  background:#181818;
-  padding:25px;
-  border-radius:16px;
-  box-shadow:0 0 25px rgba(0,0,0,0.6);
+width:95%;
+max-width:800px;
+margin:40px auto;
+background:#181818;
+padding:25px;
+border-radius:16px;
+box-shadow:0 0 25px rgba(0,0,0,0.6);
 }
 h1{text-align:center;margin-bottom:20px;}
+input{
+width:100%;
+padding:12px;
+border:none;
+border-radius:8px;
+background:#2a2a2a;
+color:white;
+margin-bottom:10px;
+}
 .btn{
-  padding:10px 15px;
-  background:#e50914;
-  color:white;
-  border:none;
-  border-radius:8px;
-  cursor:pointer;
-  margin:5px;
+padding:8px 12px;
+background:#e50914;
+color:white;
+border:none;
+border-radius:8px;
+cursor:pointer;
+margin:3px;
+font-size:12px;
 }
 .btn-danger{background:#a00;}
+ul{list-style:none;padding:0;}
+li{
+background:#222;
+padding:10px;
+border-radius:8px;
+margin-bottom:8px;
+font-size:13px;
+}
+.onlineGlobal{
+text-align:center;
+margin-bottom:15px;
+color:#00ff88;
+}
 </style>
 </head>
 <body>
+
 <div class="card" id="loginBox">
-  <h1>🔐 Painel Admin</h1>
-  <input type="password" id="adminSenha" placeholder="Digite a senha">
-  <button class="btn" onclick="loginAdmin()">Entrar</button>
+<h1>🔐 Painel Admin</h1>
+<input type="password" id="adminSenha" placeholder="Digite a senha">
+<button class="btn" onclick="loginAdmin()">Entrar</button>
 </div>
 
 <div class="card hidden" id="adminBox">
-  <h1>📊 Painel Administrativo</h1>
-  <div id="onlineGlobal">Usuários no site: 5</div>
-  <h3>Salas Criadas</h3>
-  <ul id="listaSalas"></ul>
-  <button class="btn btn-danger" onclick="apagarTodasSalas()">🗑️ Apagar Todas Salas</button>
+<h1>📊 Painel Administrativo</h1>
+<div class="onlineGlobal" id="onlineGlobal">Usuários no site: 0</div>
+
+<h3>Salas Criadas</h3>
+<ul id="listaSalas"></ul>
+
+<button class="btn btn-danger" onclick="apagarTodasSalas()">🗑️ Apagar Todas Salas</button>
 </div>
 
-<script>
-function loginAdmin(){
-  let senha=document.getElementById("adminSenha").value.trim();
-  if(senha!=="1234"){alert("Senha incorreta");return;}
-  loginBox.classList.add("hidden");
-  adminBox.classList.remove("hidden");
-  carregarPainel();
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, getDocs, doc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig={
+apiKey:"AIzaSyBFX1DJmROOkPXYgras6Z1kFOWj2y33agY",
+authDomain:"salaprivada-a0df7.firebaseapp.com",
+projectId:"salaprivada-a0df7"
+};
+
+const app=initializeApp(firebaseConfig);
+const db=getFirestore(app);
+
+const senhaAdmin="1234";
+
+window.loginAdmin=()=>{
+let senha=document.getElementById("adminSenha").value.trim();
+if(senha!==senhaAdmin){
+alert("Senha incorreta");
+return;
+}
+loginBox.classList.add("hidden");
+adminBox.classList.remove("hidden");
+carregarSalas();
+monitorarOnlineGlobal();
+};
+
+async function carregarSalas(){
+const lista=document.getElementById("listaSalas");
+lista.innerHTML="Carregando...";
+
+const querySnapshot=await getDocs(collection(db,"salas"));
+
+lista.innerHTML="";
+
+if(querySnapshot.empty){
+lista.innerHTML="<li>Nenhuma sala criada</li>";
+return;
 }
 
-function carregarPainel(){
-  // Exemplo de salas simuladas
-  let salas=[
-    {id:"SalaA", dono:"João", online:3},
-    {id:"SalaB", dono:"Maria", online:2},
-    {id:"SalaC", dono:"Pedro", online:1}
-  ];
-  let lista=document.getElementById("listaSalas");
-  lista.innerHTML="";
-  salas.forEach(s=>{
-    let li=document.createElement("li");
-    li.textContent=`Sala: ${s.id} | Dono: ${s.dono} | Online: ${s.online}`;
-    
-    // Botão entrar leva para index.html com parâmetro da sala
-    let btn=document.createElement("button");
-    btn.textContent="Entrar";
-    btn.className="btn";
-    btn.onclick=()=>entrarSala(s.id);
-    li.appendChild(btn);
+querySnapshot.forEach((docSnap)=>{
+let dados=docSnap.data();
 
-    let btnDel=document.createElement("button");
-    btnDel.textContent="Apagar";
-    btnDel.className="btn btn-danger";
-    btnDel.onclick=()=>{li.remove();alert("Sala "+s.id+" apagada!");};
-    li.appendChild(btnDel);
+let li=document.createElement("li");
+li.innerHTML=`
+Sala: <strong>${docSnap.id}</strong><br>
+Dono: ${dados.dono || "Desconhecido"}<br>
+Online: ${dados.online ? dados.online.length : 0}
+`;
 
-    lista.appendChild(li);
-  });
+let btnEntrar=document.createElement("button");
+btnEntrar.textContent="Entrar";
+btnEntrar.className="btn";
+btnEntrar.onclick=()=>{
+window.location.href="index.html?sala="+docSnap.id;
+};
+
+let btnApagar=document.createElement("button");
+btnApagar.textContent="Apagar";
+btnApagar.className="btn btn-danger";
+btnApagar.onclick=async()=>{
+if(confirm("Apagar sala "+docSnap.id+" ?")){
+await deleteDoc(doc(db,"salas",docSnap.id));
+li.remove();
+}
+};
+
+li.appendChild(btnEntrar);
+li.appendChild(btnApagar);
+
+lista.appendChild(li);
+});
 }
 
-function entrarSala(salaId){
-  // Redireciona para a página principal da sala
-  window.location.href="index.html?sala="+salaId+"&admin=true";
+async function apagarTodasSalas(){
+if(!confirm("⚠️ Tem certeza que deseja apagar TODAS as salas?")) return;
+
+const querySnapshot=await getDocs(collection(db,"salas"));
+querySnapshot.forEach(async (docSnap)=>{
+await deleteDoc(doc(db,"salas",docSnap.id));
+});
+
+document.getElementById("listaSalas").innerHTML="";
+alert("Todas as salas foram apagadas!");
 }
 
-function apagarTodasSalas(){
-  if(confirm("⚠️ Tem certeza que deseja apagar TODAS as salas?")){
-    document.getElementById("listaSalas").innerHTML="";
-    alert("Todas as salas foram apagadas!");
-  }
+function monitorarOnlineGlobal(){
+const globalRef=doc(db,"site","online");
+onSnapshot(globalRef,(snap)=>{
+if(snap.exists()){
+let total=snap.data().total || 0;
+document.getElementById("onlineGlobal").innerText="Usuários no site: "+total;
+}
+});
 }
 </script>
+
 </body>
 </html>
